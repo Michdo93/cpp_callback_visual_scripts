@@ -36,11 +36,11 @@ def create_visualization():
     print(f"Looking for data files in: {DATA_DIR}")
     
     # Load data - updated to match the actual file names from C++ code
-    listener_df = load_timing_data('reentrant_listener_callback_timings.csv')
-    detect_plants_df = load_timing_data('reentrant_detect_plants_callback_timings.csv')
+    listener_df = load_timing_data('multithreaded_listener_callback_timings.csv')
+    detect_plants_df = load_timing_data('multithreaded_detect_plants_callback_timings.csv')
     
     if listener_df.empty and detect_plants_df.empty:
-        print("No timing data found. Make sure to run the reentrant C++ program first.")
+        print("No timing data found. Make sure to run the multithreaded C++ program first.")
         return
     
     # Prepare data for visualization
@@ -49,7 +49,7 @@ def create_visualization():
     ranges_detect_plants = []
     
     if not listener_df.empty:
-        segment_types.append('reentrant_listener_callback')
+        segment_types.append('multithreaded_listener_callback')
         for _, row in listener_df.iterrows():
             ranges_listener.append((
                 row['datetime'], 
@@ -57,13 +57,13 @@ def create_visualization():
                 pd.Timedelta(milliseconds=row['duration_ms'])
             ))
         
-        print(f"Loaded {len(ranges_listener)} reentrant_listener_callback executions")
+        print(f"Loaded {len(ranges_listener)} multithreaded_listener_callback executions")
         print(f"Duration stats: min={listener_df['duration_ms'].min():.2f}ms, "
               f"max={listener_df['duration_ms'].max():.2f}ms, "
               f"avg={listener_df['duration_ms'].mean():.2f}ms")
     
     if not detect_plants_df.empty:
-        segment_types.append('reentrant_detect_plants_callback')
+        segment_types.append('multithreaded_detect_plants_callback')
         for _, row in detect_plants_df.iterrows():
             ranges_detect_plants.append((
                 row['datetime'], 
@@ -71,7 +71,7 @@ def create_visualization():
                 pd.Timedelta(milliseconds=row['duration_ms'])
             ))
         
-        print(f"Loaded {len(ranges_detect_plants)} reentrant_detect_plants_callback executions")
+        print(f"Loaded {len(ranges_detect_plants)} multithreaded_detect_plants_callback executions")
         print(f"Duration stats: min={detect_plants_df['duration_ms'].min():.2f}ms, "
               f"max={detect_plants_df['duration_ms'].max():.2f}ms, "
               f"avg={detect_plants_df['duration_ms'].mean():.2f}ms")
@@ -81,11 +81,11 @@ def create_visualization():
         return
     
     # Create the figure - save HTML to the same centralized directory
-    html_output_path = os.path.join(DATA_DIR, "reentrant_plant_detector_timing_analysis.html")
+    html_output_path = os.path.join(DATA_DIR, "multithreaded_plant_detector_timing_analysis.html")
     output_file(html_output_path)
     
     fig = figure(
-        title='Reentrant Plant Detector Callback Execution Timeline',
+        title='Multithreaded Plant Detector Callback Execution Timeline (Default Callback Groups)',
         x_axis_label='time',
         y_range=segment_types,
         width=1800,
@@ -101,13 +101,13 @@ def create_visualization():
     
     # Add listener_callback data (green)
     if ranges_listener:
-        listener_y_pos = segment_types.index('reentrant_listener_callback')
+        listener_y_pos = segment_types.index('multithreaded_listener_callback')
         for i, duration in enumerate(ranges_listener):
             duration_begin, duration_end, _ = duration
             
             fig.line(
                 x=[duration_begin, duration_end],
-                y=['reentrant_listener_callback', 'reentrant_listener_callback'],
+                y=['multithreaded_listener_callback', 'multithreaded_listener_callback'],
                 color='green',
                 line_width=line_width,
             )
@@ -130,13 +130,13 @@ def create_visualization():
     
     # Add detect_plants_callback data (red)
     if ranges_detect_plants:
-        detect_y_pos = segment_types.index('reentrant_detect_plants_callback')
+        detect_y_pos = segment_types.index('multithreaded_detect_plants_callback')
         for duration in ranges_detect_plants:
             duration_begin, duration_end, _ = duration
             
             fig.line(
                 x=[duration_begin, duration_end],
-                y=['reentrant_detect_plants_callback', 'reentrant_detect_plants_callback'],
+                y=['multithreaded_detect_plants_callback', 'multithreaded_detect_plants_callback'],
                 color='red',
                 line_width=line_width,
             )
@@ -178,10 +178,11 @@ def create_visualization():
     
     show(fig)
     print(f"\nVisualization saved to {html_output_path}")
-    print("\nThis visualization shows the reentrant callback execution behavior:")
-    print("- Green bars: reentrant_listener_callback executions (image processing)")
-    print("- Red bars: reentrant_detect_plants_callback executions (service calls)")
-    print("- Notice how both callbacks can now execute concurrently with reentrant callback groups!")
+    print("\nThis visualization shows the multithreaded callback execution behavior with DEFAULT callback groups:")
+    print("- Green bars: multithreaded_listener_callback executions (image processing)")
+    print("- Red bars: multithreaded_detect_plants_callback executions (service calls)")
+    print("- Notice how callbacks STILL BLOCK each other despite MultiThreadedExecutor!")
+    print("- This demonstrates why explicit callback groups are needed for true concurrency.")
 
 if __name__ == "__main__":
     create_visualization()
